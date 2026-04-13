@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <title>QuizHub AI - Edisi Malaysia</title>
+    <style>
+        :root { --primary: #6c5ce7; --ai-color: #00d2d3; --dark: #2d3436; --success: #00b894; --danger: #d63031; }
+        body { font-family: 'Poppins', sans-serif; background: #dfe6e9; margin: 0; }
+        
+        /* Navigation */
+        nav { background: #6c5ce7; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; color: white; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .logo { font-size: 24px; font-weight: bold; cursor: pointer; }
+        .nav-links span { margin-left: 20px; cursor: pointer; font-weight: 500; transition: 0.3s; }
+        .nav-links span:hover { color: var(--ai-color); }
+
+        .container { max-width: 700px; margin: 2rem auto; padding: 0 20px; padding-bottom: 100px; }
+        .card { background: white; padding: 30px; border-radius: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); position: relative; }
+
+        /* Stats Bar */
+        .info-bar { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .stat-box { background: #f1f2f6; padding: 10px 15px; border-radius: 12px; font-weight: bold; font-size: 14px; display: flex; align-items: center; gap: 5px; }
+
+        /* Progress Bar */
+        .progress-container { height: 8px; background: #eee; border-radius: 10px; margin-bottom: 20px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--success); width: 0%; transition: 0.4s; }
+
+        /* Quiz UI */
+        #q-text { font-size: 22px; color: var(--dark); margin-bottom: 25px; line-height: 1.4; font-weight: 600; }
+        .btn-opt { display: block; width: 100%; text-align: left; padding: 18px; margin: 12px 0; border: 2px solid #f1f1f1; border-radius: 15px; background: white; cursor: pointer; transition: 0.2s; font-size: 16px; font-family: inherit; }
+        .btn-opt:hover { border-color: var(--primary); background: #f0edff; transform: translateY(-2px); }
+        
+        input, select, textarea { width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #eee; border-radius: 12px; font-family: inherit; box-sizing: border-box; }
+        .btn-main { background: var(--primary); color: white; border: none; padding: 15px; border-radius: 12px; width: 100%; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 10px; }
+        .hidden { display: none; }
+
+        /* AI CHATBOT UI */
+        #ai-widget { position: fixed; bottom: 20px; right: 20px; z-index: 1000; }
+        #ai-button { background: var(--ai-color); color: white; width: 60px; height: 60px; border-radius: 50%; border: none; cursor: pointer; font-size: 24px; box-shadow: 0 5px 15px rgba(0,210,211,0.4); }
+        #ai-chat { position: absolute; bottom: 75px; right: 0; width: 300px; background: white; border-radius: 15px; box-shadow: 0 5px 25px rgba(0,0,0,0.2); display: none; flex-direction: column; overflow: hidden; }
+        .ai-header { background: var(--ai-color); color: white; padding: 12px; font-weight: bold; text-align: center; }
+        #ai-messages { height: 250px; padding: 15px; overflow-y: auto; font-size: 13px; display: flex; flex-direction: column; gap: 10px; background: #fafafa; }
+        .msg { padding: 8px 12px; border-radius: 10px; max-width: 85%; line-height: 1.4; }
+        .msg.ai { background: #e9ecef; align-self: flex-start; color: #333; }
+        .msg.user { background: var(--ai-color); color: white; align-self: flex-end; }
+        .ai-input-area { display: flex; padding: 10px; background: white; border-top: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="logo" onclick="location.reload()">⚡ QuizHub AI</div>
+    <div class="nav-links">
+        <span onclick="showPage('play-zone')">🎮 Main</span>
+        <span onclick="showPage('admin-zone')">✍️ Bina Soalan</span>
+        <span onclick="showPage('score-zone')">🏆 Ranking</span>
+    </div>
+</nav>
+
+<div class="container">
+    
+    <div id="play-zone" class="page card">
+        <div class="info-bar">
+            <div class="stat-box">❤️ <span id="lives-val">3</span></div>
+            <div class="stat-box" style="color:var(--danger)">⏱️ <span id="time-val">15</span>s</div>
+            <div class="stat-box">⭐ <span id="score-val">0</span></div>
+        </div>
+        <div class="progress-container"><div id="p-bar" class="progress-fill"></div></div>
+
+        <div id="game-content">
+            <div id="q-text">Sedia untuk cabaran? 🇲🇾</div>
+            <div id="options-container"></div>
+            <div id="sub-container" class="hidden">
+                <input type="text" id="user-sub-ans" placeholder="Taip jawapan anda di sini...">
+                <button class="btn-main" onclick="checkSub()">Hantar Jawapan</button>
+            </div>
+            <button id="start-btn" class="btn-main" onclick="startQuiz()">MULA KUIZ</button>
+        </div>
+
+        <div id="game-over" class="hidden" style="text-align: center;">
+            <h1 id="over-msg">TAMAT!</h1>
+            <p>Skor Akhir: <b id="final-score-val">0</b></p>
+            <input type="text" id="player-name" placeholder="Nama anda">
+            <button class="btn-main" onclick="saveScore()">Simpan Skor & Lihat Ranking</button>
+        </div>
+    </div>
+
+    <div id="admin-zone" class="page card hidden">
+        <h1>✍️ Bina Soalan Baru</h1>
+        <label>Jenis Soalan:</label>
+        <select id="cfg-type" onchange="toggleForm()">
+            <option value="obj">Objektif (Pilihan A,B,C,D)</option>
+            <option value="sub">Subjektif (Taip Jawapan)</option>
+        </select>
+        
+        <textarea id="cfg-q" placeholder="Tulis soalan anda..."></textarea>
+        <input type="text" id="cfg-hint" placeholder="Masukkan hint untuk AI (Contoh: Dia warna merah)">
+
+        <div id="cfg-obj-inputs">
+            <input type="text" class="opt-raw" placeholder="Pilihan 1">
+            <input type="text" class="opt-raw" placeholder="Pilihan 2">
+            <input type="text" class="opt-raw" placeholder="Pilihan 3">
+            <input type="text" class="opt-raw" placeholder="Pilihan 4">
+            <label>No. Jawapan Betul (1-4):</label>
+            <input type="number" id="cfg-ans-idx" min="1" max="4" value="1">
+        </div>
+
+        <div id="cfg-sub-inputs" class="hidden">
+            <input type="text" id="cfg-ans-sub" placeholder="Jawapan betul yang perlu ditaip">
+        </div>
+
+        <button class="btn-main" style="background:var(--success)" onclick="addNewQuestion()">SIMPAN SOALAN</button>
+    </div>
+
+    <div id="score-zone" class="page card hidden">
+        <h1>🏆 Ranking Pemain</h1>
+        <div id="leaderboard-body"></div>
+        <button class="btn-main" onclick="showPage('play-zone')">Kembali</button>
+    </div>
+</div>
+
+<div id="ai-widget">
+    <div id="ai-chat">
+        <div class="ai-header">🤖 AI Pembantu</div>
+        <div id="ai-messages">
+            <div class="msg ai">Hai! Saya AI. Tanya saya untuk 'hint' jika anda buntu.</div>
+        </div>
+        <div class="ai-input-area">
+            <input type="text" id="ai-input" placeholder="Tanya sesuatu...">
+            <button onclick="askAI()" style="border:none; background:none; cursor:pointer; font-size:20px;">🚀</button>
+        </div>
+    </div>
+    <button id="ai-button" onclick="toggleChat()">🤖</button>
+</div>
+
+<script>
+    // BANK SOALAN (Default)
+    const initialData = [
+        { type:'obj', q:"Apakah ibu negara Malaysia?", opts:["Ipoh", "Kuala Lumpur", "Melaka", "Kuching"], ans:1, hint:"Bandar yang ada Menara Berkembar Petronas." },
+        { type:'sub', q:"Berapakah rukun Islam?", ans:"5", hint:"Nombor selepas empat." },
+        { type:'obj', q:"Bunga kebangsaan Malaysia ialah?", opts:["Bunga Mawar", "Bunga Matahari", "Bunga Raya", "Bunga Orkid"], ans:2, hint:"Bunga merah berkelopak lima." },
+        { type:'sub', q:"Siapakah Perdana Menteri Malaysia yang pertama?", ans:"tunku abdul rahman", hint:"Digelar Bapa Kemerdekaan." }
+    ];
+
+    let questions = JSON.parse(localStorage.getItem('ai_quiz_data')) || initialData;
+    let currentIdx = 0, score = 0, lives = 3, timer, timeLeft;
+
+    function showPage(id) {
+        document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+        if(id === 'score-zone') loadLeaderboard();
+    }
+
+    function toggleForm() {
+        let isSub = document.getElementById('cfg-type').value === 'sub';
+        document.getElementById('cfg-obj-inputs').classList.toggle('hidden', isSub);
+        document.getElementById('cfg-sub-inputs').classList.toggle('hidden', !isSub);
+    }
+
+    function addNewQuestion() {
+        let type = document.getElementById('cfg-type').value;
+        let q = document.getElementById('cfg-q').value;
+        let hint = document.getElementById('cfg-hint').value || "Tiada hint disediakan.";
+        if(!q) return alert("Sila isi soalan!");
+
+        let newItem = { type, q, hint };
+        if(type === 'obj') {
+            newItem.opts = Array.from(document.querySelectorAll('.opt-raw')).map(i => i.value);
+            newItem.ans = document.getElementById('cfg-ans-idx').value - 1;
+        } else {
+            newItem.ans = document.getElementById('cfg-ans-sub').value.toLowerCase().trim();
+        }
+        questions.push(newItem);
+        localStorage.setItem('ai_quiz_data', JSON.stringify(questions));
+        alert("Soalan disimpan!");
+        location.reload();
+    }
+
+    function startQuiz() {
+        currentIdx = 0; score = 0; lives = 3;
+        document.getElementById('start-btn').classList.add('hidden');
+        document.getElementById('game-over').classList.add('hidden');
+        document.getElementById('game-content').classList.remove('hidden');
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        if(currentIdx >= questions.length || lives <= 0) return gameOver();
+        let data = questions[currentIdx];
+        document.getElementById('q-text').innerText = (currentIdx+1) + ". " + data.q;
+        timeLeft = 15;
+        updateStats();
+        startTimer();
+
+        if(data.type === 'obj') {
+            document.getElementById('sub-container').classList.add('hidden');
+            document.getElementById('options-container').innerHTML = "";
+            data.opts.forEach((o, i) => {
+                document.getElementById('options-container').innerHTML += `<button class="btn-opt" onclick="checkAns(${i})">${o}</button>`;
+            });
+        } else {
+            document.getElementById('options-container').innerHTML = "";
+            document.getElementById('sub-container').classList.remove('hidden');
+            document.getElementById('user-sub-ans').value = "";
+        }
+    }
+
+    function startTimer() {
+        clearInterval(timer);
+        document.getElementById('time-val').innerText = timeLeft;
+        timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById('time-val').innerText = timeLeft;
+            if(timeLeft <= 0) { lives--; currentIdx++; nextQuestion(); }
+        }, 1000);
+    }
+
+    function checkAns(idx) {
+        clearInterval(timer);
+        if(idx === questions[currentIdx].ans) score += 10; else lives--;
+        currentIdx++;
+        nextQuestion();
+    }
+
+    function checkSub() {
+        clearInterval(timer);
+        let user = document.getElementById('user-sub-ans').value.toLowerCase().trim();
+        if(user == questions[currentIdx].ans) score += 10; else lives--;
+        currentIdx++;
+        nextQuestion();
+    }
+
+    function updateStats() {
+        document.getElementById('score-val').innerText = score;
+        document.getElementById('lives-val').innerText = lives;
+        document.getElementById('p-bar').style.width = (currentIdx/questions.length)*100 + "%";
+    }
+
+    function gameOver() {
+        clearInterval(timer);
+        document.getElementById('game-content').classList.add('hidden');
+        document.getElementById('game-over').classList.remove('hidden');
+        document.getElementById('final-score-val').innerText = score;
+        document.getElementById('over-msg').innerText = lives <= 0 ? "NYAWA HABIS! 💀" : "TAMAT! 🏁";
+    }
+
+    // AI LOGIC
+    function toggleChat() {
+        let c = document.getElementById('ai-chat');
+        c.style.display = (c.style.display === 'flex') ? 'none' : 'flex';
+    }
+
+    function askAI() {
+        let input = document.getElementById('ai-input');
+        let box = document.getElementById('ai-messages');
+        if(!input.value) return;
+
+        box.innerHTML += `<div class="msg user">${input.value}</div>`;
+        let txt = input.value.toLowerCase();
+        let res = "Saya tidak pasti. Cuba tanya pasal 'hint'.";
+
+        if(txt.includes("hint") || txt.includes("tolong") || txt.includes("bantu")) {
+            res = "Ini hint untuk anda: " + (questions[currentIdx]?.hint || "Tiada hint disediakan.");
+        } else if(txt.includes("hai") || txt.includes("hello")) {
+            res = "Hai! Saya AI pembantu kuiz anda. Teruskan usaha!";
+        }
+
+        setTimeout(() => {
+            box.innerHTML += `<div class="msg ai">${res}</div>`;
+            box.scrollTop = box.scrollHeight;
+        }, 500);
+        input.value = "";
+    }
+
+    function saveScore() {
+        let name = document.getElementById('player-name').value || "Pemain";
+        let h = JSON.parse(localStorage.getItem('ai_quiz_scores')) || [];
+        h.push({name, score});
+        localStorage.setItem('ai_quiz_scores', JSON.stringify(h.sort((a,b)=>b.score-a.score).slice(0,5)));
+        showPage('score-zone');
+    }
+
+    function loadLeaderboard() {
+        let h = JSON.parse(localStorage.getItem('ai_quiz_scores')) || [];
+        let html = h.map(s => `<div style="display:flex; justify-content:space-between; padding:10px; border-bottom:1px solid #eee;"><span>${s.name}</span><b>${s.score}</b></div>`).join("");
+        document.getElementById('leaderboard-body').innerHTML = html || "Tiada rekod.";
+    }
+</script>
+</body>
+</html>
